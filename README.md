@@ -1,0 +1,79 @@
+# HumanGov · DevOps na AWS, do Git à observabilidade
+
+*DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on EKS and synthetic monitoring with ChatOps alerts.*
+
+**Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · Kubernetes (EKS) · CloudWatch Synthetics · SNS · Amazon Q · Slack
+
+> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible e, por fim, a aplicação em containers no EKS com monitoramento sintético e alertas no Slack. Tudo criado do zero e destruído no fim de cada módulo.
+
+## O problema
+
+A **HumanGov** é um software como serviço que cada governo estadual usa para cadastrar seus funcionários. A regra de negócio é o isolamento: cada estado tem a sua própria instância, a sua tabela de dados e o seu bucket de documentos, sem nada compartilhado entre estados.
+
+O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não podia significar refazer tudo à mão: tinha de ser uma linha de configuração.
+
+## O que eu fiz
+
+| Módulo | Entrega | Pasta |
+|---|---|---|
+| 2 · Git & GitHub | Repositórios da aplicação e da infraestrutura, fluxo de commits de dois desenvolvedores e reversão de uma mudança com `git revert` | [`02-git/`](02-git/) |
+| 3 · Terraform | Módulo reutilizável por estado (EC2, security group, DynamoDB, S3) com `for_each`, state remoto no S3 e lock no DynamoDB | [`03-terraform/`](03-terraform/) |
+| 4 · Ansible | IAM role por estado, inventário do Ansible gerado pelo próprio Terraform e uma role que instala e publica a aplicação (Nginx + Gunicorn) | [`04-ansible/`](04-ansible/) |
+| 8 · Observabilidade | Aplicação em containers no EKS, um canary do CloudWatch Synthetics por estado, alarme → SNS → Amazon Q → Slack | [`08-observability/`](08-observability/) |
+
+## Resultados
+
+- **Um estado novo = uma linha.** A lista `states` no `variables.tf` decide quantos ambientes existem; o Mód. 4 subiu de 1 para 3 estados (California, Florida, Nevada) só mudando essa lista.
+- **15 recursos no Mód. 3 e 27 no Mód. 4**, criados e destruídos por completo, sem sobras na conta além do bucket de state e da tabela de lock.
+- **Deploy repetível:** o mesmo playbook rodou de novo depois da entrada de dois estados novos, configurando os servidores novos sem refazer o resto.
+- **Isolamento por estado:** cada aplicação grava na tabela do seu estado; a contagem de itens por tabela mostra isso no print do Mód. 4.
+- **Falha detectada e avisada:** o canary da California falhou, o alarme chegou ao canal `#sre-team` no Slack e, em seguida, os dois canaries voltaram a passar.
+
+## Evidências
+
+Prints do trabalho real, com número de conta, IDs de recursos, IPs e endereços públicos cobertos. Os recursos foram destruídos ao fim de cada módulo.
+
+| Módulo | O que mostra | Print |
+|---|---|---|
+| 2 | Histórico de commits e o `git revert` | ![Revert](imagens/02-03-revert.png) |
+| 3 | Três estados provisionados pelo mesmo módulo | ![EC2 por estado](imagens/03-01-ec2-por-estado.png) |
+| 4 | A aplicação publicada pelo Ansible no estado de Nevada | ![App Nevada](imagens/04-04-app-nevada.png) |
+| 8 | O alarme do canary chegando ao Slack | ![Alarme no Slack](imagens/08-02-alarme-no-slack.png) |
+
+Os demais prints estão no README de cada módulo.
+
+## Como trabalhei
+
+- **Tudo como código, tudo destruído no fim.** Cada módulo terminou com `terraform destroy` e a conferência de que nada ficou cobrando. Um budget mensal com alertas acompanha a conta.
+- **Usuário IAM próprio com MFA** a partir do Mód. 2, em vez da conta root.
+- **Logs de cada execução** gravados com `tee`, para servir de evidência e de diagnóstico.
+- **Commits por assunto**, com mensagens que dizem o que mudou.
+
+## O que deu errado e como resolvi
+
+- **A imagem da aplicação do curso não existia mais** (o registro público devolvia 404). Escrevi uma aplicação Flask própria, compatível com as mesmas variáveis de ambiente (`AWS_BUCKET`, `AWS_DYNAMODB_TABLE`, `AWS_REGION`, `US_STATE`), e publiquei a imagem no meu ECR.
+- **O CloudShell tem só 1 GB de home**, pouco para os providers do Terraform. Passei o diretório de trabalho do Terraform para `/tmp` (`TF_DATA_DIR`) e refazia o `terraform init` a cada sessão.
+- **O Mód. 4 precisava de rede privada entre a máquina do Ansible e os servidores.** Migrei a execução do CloudShell para uma EC2 de trabalho na mesma VPC; o roteiro rodou sem adaptações e o security group dos servidores passou a aceitar o tráfego dessa máquina.
+
+## O que eu aprendi
+
+- Um módulo do Terraform com `for_each` transforma "mais um cliente" em configuração, não em trabalho manual.
+- State remoto com lock é o que permite que mais de uma pessoa (ou mais de um pipeline) mexa na mesma infraestrutura sem corromper o state.
+- Deixar o Terraform escrever o inventário do Ansible fecha o ciclo: quem cria o servidor já avisa quem vai configurá-lo, e o destroy remove a linha.
+- Monitoramento sintético mede o que o usuário sente; um alarme só vale quando chega a quem pode agir, por isso o Slack.
+
+## Stack
+
+AWS (EC2, IAM, S3, DynamoDB, ECR, EKS, ALB, Route 53, ACM, CloudWatch Synthetics e Alarms, SNS, Amazon Q Developer in chat applications) · Terraform · Ansible · Git/GitHub · Docker · Kubernetes · Python/Flask · Nginx · Gunicorn · Slack
+
+## Repositório de código do curso
+
+O código do Terraform e do Ansible, como foi usado nos módulos 3 e 4, também está em [`xykodevops/human-gov-infrastructure`](https://github.com/xykodevops/human-gov-infrastructure). Este repositório reúne o estudo de caso, os registros sanitizados e as evidências.
+
+---
+
+Construído na prática durante o Bootcamp DevOps Cloud 2.0 (The Cloud Bootcamp).
+
+**Portfólio completo:** [Cloud, DevOps e Agentes de IA](https://medium.com/@xyko/portf%C3%B3lio-cloud-devops-e-agentes-de-ia-5ae8948780c5) — todos os projetos, com artigos e repositórios.
+
+**Francisco Corrêa (Xyko)** · [LinkedIn](https://www.linkedin.com/in/francisco-corr%C3%AAa) · [Medium](https://medium.com/@xyko) · [GitHub](https://github.com/xykodevops)
