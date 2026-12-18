@@ -1,10 +1,10 @@
 # HumanGov · DevOps na AWS, do Git à observabilidade
 
-*DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on EKS and synthetic monitoring with ChatOps alerts.*
+*DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on ECS Fargate and EKS, and synthetic monitoring with ChatOps alerts.*
 
-**Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · Kubernetes (EKS) · CloudWatch Synthetics · SNS · Amazon Q · Slack
+**Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · ECS Fargate · Kubernetes (EKS) · CloudWatch Synthetics · SNS · Amazon Q · Slack
 
-> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible e, por fim, a aplicação em containers no EKS com monitoramento sintético e alertas no Slack. Tudo criado do zero e destruído no fim de cada módulo.
+> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate e, por fim, a aplicação no EKS com monitoramento sintético e alertas no Slack. Tudo criado do zero e destruído no fim de cada módulo.
 
 ## O problema
 
@@ -20,19 +20,20 @@ O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não po
 | 2 · Git & GitHub | Repositórios da aplicação e da infraestrutura, fluxo de commits de dois desenvolvedores e reversão de uma mudança com `git revert` | [`02-git/`](02-git/) |
 | 3 · Terraform | Módulo reutilizável por estado (EC2, security group, DynamoDB, S3) com `for_each`, state remoto no S3 e lock no DynamoDB | [`03-terraform/`](03-terraform/) |
 | 4 · Ansible | IAM role por estado, inventário do Ansible gerado pelo próprio Terraform e uma role que instala e publica a aplicação (Nginx + Gunicorn) | [`04-ansible/`](04-ansible/) |
-| 5 · Docker | *Em andamento — dez/2026* | — |
+| 5 · Docker | Aplicação e Nginx em imagens Docker publicadas no ECR; serviço no ECS Fargate com 2 tasks atrás de um ALB | [`05-docker/`](05-docker/) |
 | 6 · Kubernetes | *Em andamento — dez/2026* | — |
 | 7 · CI/CD | *Em andamento — dez/2026* | — |
 | 8 · Observabilidade | Aplicação em containers no EKS, um canary do CloudWatch Synthetics por estado, alarme → SNS → Amazon Q → Slack | [`08-observability/`](08-observability/) |
 | 9 · Python | *Em andamento — dez/2026* | — |
 
-> **Status (18/12/2026):** módulos 1, 2, 3, 4 e 8 concluídos; os projetos dos 2, 3, 4 e 8 têm evidências entregues. Os módulos 5, 6, 7 e 9 entram aqui, cada um com a sua pasta, código e prints, à medida que forem concluídos. O Mód. 8 foi feito antes dos 5–7, por isso já usa containers e EKS.
+> **Status (18/12/2026):** módulos 1, 2, 3, 4, 5 e 8 concluídos. Os módulos 6, 7 e 9 entram aqui, cada um com a sua pasta, código e prints, à medida que forem concluídos. O Mód. 8 foi feito antes dos 5–7, por isso já usa containers e EKS.
 
 ## Resultados
 
 - **Um estado novo = uma linha.** A lista `states` no `variables.tf` decide quantos ambientes existem; o Mód. 4 subiu de 1 para 3 estados (California, Florida, Nevada) só mudando essa lista.
 - **15 recursos no Mód. 3 e 27 no Mód. 4**, criados e destruídos por completo, sem sobras na conta além do bucket de state e da tabela de lock.
 - **Deploy repetível:** o mesmo playbook rodou de novo depois da entrada de dois estados novos, configurando os servidores novos sem refazer o resto.
+- **De servidores para containers:** no Mód. 5 a mesma aplicação passou a rodar em 2 tasks no Fargate, em duas zonas de disponibilidade, e o Terraform caiu de 9 para 3 recursos por estado.
 - **Isolamento por estado:** cada aplicação grava na tabela do seu estado; a contagem de itens por tabela mostra isso no print do Mód. 4.
 - **Falha detectada e avisada:** o canary da California falhou, o alarme chegou ao canal `#sre-team` no Slack e, em seguida, os dois canaries voltaram a passar.
 
@@ -45,6 +46,7 @@ Prints do trabalho real, com número de conta, IDs de recursos, IPs e endereços
 | 2 | Histórico de commits e o `git revert` | ![Revert](imagens/02-03-revert.png) |
 | 3 | Três estados provisionados pelo mesmo módulo | ![EC2 por estado](imagens/03-01-ec2-por-estado.png) |
 | 4 | A aplicação publicada pelo Ansible no estado de Nevada | ![App Nevada](imagens/04-04-app-nevada.png) |
+| 5 | O serviço no ECS Fargate com 2 de 2 tasks em execução | ![Serviço ECS](imagens/05-02-servico-ecs.png) |
 | 8 | O alarme do canary chegando ao Slack | ![Alarme no Slack](imagens/08-02-alarme-no-slack.png) |
 
 Os demais prints estão no README de cada módulo.
@@ -71,7 +73,7 @@ Os demais prints estão no README de cada módulo.
 
 ## Stack
 
-AWS (EC2, IAM, S3, DynamoDB, ECR, EKS, ALB, Route 53, ACM, CloudWatch Synthetics e Alarms, SNS, Amazon Q Developer in chat applications) · Terraform · Ansible · Git/GitHub · Docker · Kubernetes · Python/Flask · Nginx · Gunicorn · Slack
+AWS (EC2, IAM, S3, DynamoDB, ECR, ECS Fargate, EKS, ALB, Route 53, ACM, CloudWatch Synthetics e Alarms, SNS, Amazon Q Developer in chat applications) · Terraform · Ansible · Git/GitHub · Docker · Kubernetes · Python/Flask · Nginx · Gunicorn · Slack
 
 ## Repositório de código do curso
 

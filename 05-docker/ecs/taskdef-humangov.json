@@ -1,0 +1,46 @@
+{
+  "family": "humangov-fullstack",
+  "requiresCompatibilities": ["FARGATE"],
+  "networkMode": "awsvpc",
+  "cpu": "1024",
+  "memory": "3072",
+  "runtimePlatform": {"cpuArchitecture": "X86_64", "operatingSystemFamily": "LINUX"},
+  "taskRoleArn": "arn:aws:iam::<account-id>:role/HumanGovECSExecutionRole",
+  "executionRoleArn": "arn:aws:iam::<account-id>:role/HumanGovECSExecutionRole",
+  "containerDefinitions": [
+    {
+      "name": "app",
+      "image": "<account-id>.dkr.ecr.us-east-1.amazonaws.com/humangov-app:latest",
+      "essential": true,
+      "portMappings": [{"name": "app-8000-tcp", "containerPort": 8000, "protocol": "tcp"}],
+      "environment": [
+        {"name": "AWS_BUCKET", "value": "humangov-california-s3-<suffix>"},
+        {"name": "AWS_DYNAMODB_TABLE", "value": "humangov-california-dynamodb"},
+        {"name": "AWS_REGION", "value": "us-east-1"},
+        {"name": "US_STATE", "value": "california"}
+      ],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/humangov-fullstack",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    },
+    {
+      "name": "nginx",
+      "image": "<account-id>.dkr.ecr.us-east-1.amazonaws.com/humangov-nginx:latest",
+      "essential": false,
+      "portMappings": [{"name": "nginx-80-tcp", "containerPort": 80, "protocol": "tcp", "appProtocol": "http"}],
+      "logConfiguration": {
+        "logDriver": "awslogs",
+        "options": {
+          "awslogs-group": "/ecs/humangov-fullstack",
+          "awslogs-region": "us-east-1",
+          "awslogs-stream-prefix": "ecs"
+        }
+      }
+    }
+  ]
+}
