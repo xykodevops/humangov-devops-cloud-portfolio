@@ -1,0 +1,10 @@
+.terraform/
+*.tfstate
+*.tfstate.backup
+*.tfvars
+*.tfplan
+*.tfstate.lock.info
+
+# local
+.DS_Store
+*.pem
