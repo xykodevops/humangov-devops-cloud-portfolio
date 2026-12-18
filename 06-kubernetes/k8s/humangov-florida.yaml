@@ -1,0 +1,127 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: humangov-python-app-florida
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: humangov-python-app-florida
+  template:
+    metadata:
+      labels:
+        app: humangov-python-app-florida
+    spec:
+      serviceAccountName: humangov-pod-execution-role
+      containers:
+        - name: humangov-python-app-florida
+          image: <account-id>.dkr.ecr.us-east-1.amazonaws.com/humangov-app:latest
+          ports:
+            - containerPort: 8000
+          env:
+            - name: AWS_BUCKET
+              value: "humangov-florida-s3-<suffix>"
+            - name: AWS_DYNAMODB_TABLE
+              value: "humangov-florida-dynamodb"
+            - name: AWS_REGION
+              value: "us-east-1"
+            - name: US_STATE
+              value: "florida"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            tcpSocket:
+              port: 8000
+            initialDelaySeconds: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: humangov-python-app-service-florida
+spec:
+  type: ClusterIP
+  selector:
+    app: humangov-python-app-florida
+  ports:
+    - protocol: TCP
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: humangov-nginx-reverse-proxy-florida
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: humangov-nginx-reverse-proxy-florida
+  template:
+    metadata:
+      labels:
+        app: humangov-nginx-reverse-proxy-florida
+    spec:
+      containers:
+        - name: humangov-nginx-reverse-proxy-florida
+          image: nginx:alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 128Mi
+          readinessProbe:
+            tcpSocket:
+              port: 80
+          volumeMounts:
+            - name: nginx-conf
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+      volumes:
+        - name: nginx-conf
+          configMap:
+            name: humangov-nginx-config-florida
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: humangov-nginx-service-florida
+spec:
+  type: ClusterIP
+  selector:
+    app: humangov-nginx-reverse-proxy-florida
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: humangov-nginx-config-florida
+data:
+  nginx.conf: |
+    events {
+      worker_connections 1024;
+    }
+    http {
+      client_max_body_size 10m;
+      server {
+        listen 80;
+        location / {
+          proxy_set_header Host $host;
+          proxy_set_header X-Real-IP $remote_addr;
+          proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+          proxy_set_header X-Forwarded-Proto $http_x_forwarded_proto;
+          proxy_pass http://humangov-python-app-service-florida:8000;
+        }
+      }
+    }
