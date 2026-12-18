@@ -16,10 +16,17 @@ O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não po
 
 | Módulo | Entrega | Pasta |
 |---|---|---|
+| 1 · Fundamentos de DevOps | Base conceitual dos módulos seguintes (módulo teórico, sem projeto prático) | — |
 | 2 · Git & GitHub | Repositórios da aplicação e da infraestrutura, fluxo de commits de dois desenvolvedores e reversão de uma mudança com `git revert` | [`02-git/`](02-git/) |
 | 3 · Terraform | Módulo reutilizável por estado (EC2, security group, DynamoDB, S3) com `for_each`, state remoto no S3 e lock no DynamoDB | [`03-terraform/`](03-terraform/) |
 | 4 · Ansible | IAM role por estado, inventário do Ansible gerado pelo próprio Terraform e uma role que instala e publica a aplicação (Nginx + Gunicorn) | [`04-ansible/`](04-ansible/) |
+| 5 · Docker | *Em andamento — dez/2026* | — |
+| 6 · Kubernetes | *Em andamento — dez/2026* | — |
+| 7 · CI/CD | *Em andamento — dez/2026* | — |
 | 8 · Observabilidade | Aplicação em containers no EKS, um canary do CloudWatch Synthetics por estado, alarme → SNS → Amazon Q → Slack | [`08-observability/`](08-observability/) |
+| 9 · Python | *Em andamento — dez/2026* | — |
+
+> **Status (18/12/2026):** módulos 1, 2, 3, 4 e 8 concluídos; os projetos dos 2, 3, 4 e 8 têm evidências entregues. Os módulos 5, 6, 7 e 9 entram aqui, cada um com a sua pasta, código e prints, à medida que forem concluídos. O Mód. 8 foi feito antes dos 5–7, por isso já usa containers e EKS.
 
 ## Resultados
 
