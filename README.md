@@ -4,6 +4,8 @@
 
 *DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on ECS Fargate and EKS, a CI/CD pipeline with manual approval, an event-driven Lambda, and synthetic monitoring with ChatOps alerts.*
 
+**Artigo:** [HumanGov: um SaaS multiestado na AWS, do Git à observabilidade](https://medium.com/@xyko/humangov-um-saas-multiestado-na-aws-do-git-%C3%A0-observabilidade-10ed662e8f7b)
+
 **Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · ECS Fargate · Kubernetes (EKS) · CodePipeline · Lambda · Python · CloudWatch Synthetics · SNS · Amazon Q · Slack
 
 > Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate, a aplicação no EKS com entrega contínua, uma função serverless e, por fim, monitoramento sintético com alertas no Slack. Tudo criado do zero e destruído depois do uso.
