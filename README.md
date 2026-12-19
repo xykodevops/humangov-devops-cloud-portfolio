@@ -1,16 +1,29 @@
 # HumanGov · DevOps na AWS, do Git à observabilidade
 
+![HumanGov: do Git à observabilidade, um projeto por estação](imagens/capa.png)
+
 *DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on ECS Fargate and EKS, a CI/CD pipeline with manual approval, an event-driven Lambda, and synthetic monitoring with ChatOps alerts.*
 
 **Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · ECS Fargate · Kubernetes (EKS) · CodePipeline · Lambda · Python · CloudWatch Synthetics · SNS · Amazon Q · Slack
 
-> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate a aplicação no EKS com entrega contínua, uma função serverless e, por fim, monitoramento sintético com alertas no Slack. Tudo criado do zero e destruído depois do uso.
+> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate, a aplicação no EKS com entrega contínua, uma função serverless e, por fim, monitoramento sintético com alertas no Slack. Tudo criado do zero e destruído depois do uso.
 
 ## O problema
 
 A **HumanGov** é um software como serviço que cada governo estadual usa para cadastrar seus funcionários. A regra de negócio é o isolamento: cada estado tem a sua própria instância, a sua tabela de dados e o seu bucket de documentos, sem nada compartilhado entre estados.
 
 O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não podia significar refazer tudo à mão: tinha de ser uma linha de configuração.
+
+## A arquitetura
+
+![Arquitetura da HumanGov: entrega, aplicação no EKS e observabilidade](imagens/arquitetura.png)
+
+*Visão consolidada: cada parte foi construída e testada no seu módulo. O monitoramento do Mód. 8 rodou em um cluster próprio, antes do pipeline.*
+
+- **Entrega:** um push no GitHub dispara build, testes, staging, aprovação manual e produção.
+- **Aplicação:** containers no EKS, atrás de um único load balancer com HTTPS e um endereço por estado.
+- **Dados:** uma tabela no DynamoDB e um bucket no S3 por estado, criados pelo Terraform.
+- **Observabilidade:** um canary por estado, com alarme no Slack.
 
 ## O que eu fiz
 
