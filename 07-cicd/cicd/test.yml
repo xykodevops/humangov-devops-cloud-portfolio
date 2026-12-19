@@ -1,0 +1,8 @@
+version: 0.2
+phases:
+  build:
+    commands:
+      - IMAGE_URI=$(jq -r '.[0].imageUri' imagedefinitions.json)
+      - REGISTRY=${IMAGE_URI%%/*}
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REGISTRY
+      - docker run --rm $IMAGE_URI pytest -v tests/

@@ -83,7 +83,7 @@ kubectl apply -f k8s/
 
 O Terraform é o do [Mód. 5](../05-docker/terraform/), com `states = ["california", "florida"]`. A aplicação usada é a do curso e não está neste repositório. Conta, sufixos, IDs e domínio foram trocados por `<account-id>`, `<suffix>`, `<certificate-id>`, `<vpc-id>` e `example.com`.
 
-O cluster continua em uso no Mód. 7 e será removido no fim dele.
+O mesmo cluster serviu aos Mód. 7 e 9 e foi removido depois deles.
 
 ## Evidências
 

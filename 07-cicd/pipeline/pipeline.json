@@ -1,0 +1,149 @@
+{
+  "pipeline": {
+    "name": "human-gov-cicd-pipeline",
+    "roleArn": "arn:aws:iam::<account-id>:role/HumanGovCodePipelineRole",
+    "pipelineType": "V2",
+    "executionMode": "QUEUED",
+    "artifactStore": {
+      "type": "S3",
+      "location": "<artifacts-bucket>"
+    },
+    "stages": [
+      {
+        "name": "Source",
+        "actions": [
+          {
+            "name": "Source",
+            "actionTypeId": {
+              "category": "Source",
+              "owner": "AWS",
+              "provider": "CodeStarSourceConnection",
+              "version": "1"
+            },
+            "configuration": {
+              "ConnectionArn": "<connection-arn>",
+              "FullRepositoryId": "<github-owner>/human-gov-application",
+              "BranchName": "main",
+              "DetectChanges": "true"
+            },
+            "outputArtifacts": [
+              {
+                "name": "SourceArtifact"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Build",
+        "actions": [
+          {
+            "name": "Build",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "HumanGovBuild"
+            },
+            "inputArtifacts": [
+              {
+                "name": "SourceArtifact"
+              }
+            ],
+            "outputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "HumanGovTest",
+        "actions": [
+          {
+            "name": "HumanGovTest",
+            "actionTypeId": {
+              "category": "Test",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "HumanGovTest"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ],
+            "outputArtifacts": []
+          }
+        ]
+      },
+      {
+        "name": "HumanGovDeployToStaging",
+        "actions": [
+          {
+            "name": "HumanGovDeployToStaging",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "HumanGovDeployToStaging"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ],
+            "outputArtifacts": []
+          }
+        ]
+      },
+      {
+        "name": "ManualApproval",
+        "actions": [
+          {
+            "name": "ManualApproval",
+            "actionTypeId": {
+              "category": "Approval",
+              "owner": "AWS",
+              "provider": "Manual",
+              "version": "1"
+            }
+          }
+        ]
+      },
+      {
+        "name": "HumanGovDeployToProduction",
+        "actions": [
+          {
+            "name": "HumanGovDeployToProduction",
+            "actionTypeId": {
+              "category": "Build",
+              "owner": "AWS",
+              "provider": "CodeBuild",
+              "version": "1"
+            },
+            "configuration": {
+              "ProjectName": "HumanGovDeployToProduction"
+            },
+            "inputArtifacts": [
+              {
+                "name": "BuildArtifact"
+              }
+            ],
+            "outputArtifacts": []
+          }
+        ]
+      }
+    ]
+  }
+}

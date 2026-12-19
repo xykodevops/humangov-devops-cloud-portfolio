@@ -1,0 +1,23 @@
+version: 0.2
+env:
+  variables:
+    KUBECTL_VERSION: v1.36.8
+phases:
+  install:
+    commands:
+      - curl -fsSLO https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl
+      - echo "$(curl -fsSL https://dl.k8s.io/release/$KUBECTL_VERSION/bin/linux/amd64/kubectl.sha256)  kubectl" | sha256sum -c
+      - install -m 0755 kubectl /usr/local/bin/kubectl
+  build:
+    commands:
+      - aws eks update-kubeconfig --region $AWS_DEFAULT_REGION --name $CLUSTER_NAME
+      - IMAGE_URI=$(jq -r '.[0].imageUri' imagedefinitions.json)
+      - echo "Deploy de $IMAGE_URI em $STATES"
+      - |
+        for E in $STATES; do
+          sed "s|CONTAINER_IMAGE|$IMAGE_URI|g" k8s/humangov-$E.yaml | kubectl apply -f - || exit 1
+        done
+      - |
+        for E in $STATES; do
+          kubectl rollout status deployment/humangov-python-app-$E --timeout=180s || exit 1
+        done

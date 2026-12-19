@@ -1,10 +1,10 @@
 # HumanGov · DevOps na AWS, do Git à observabilidade
 
-*DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on ECS Fargate and EKS, and synthetic monitoring with ChatOps alerts.*
+*DevOps Cloud case study: a multi-tenant SaaS for US state governments on AWS — Git workflow, Terraform modules with remote state, Ansible configuration management, containers on ECS Fargate and EKS, a CI/CD pipeline with manual approval, an event-driven Lambda, and synthetic monitoring with ChatOps alerts.*
 
-**Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · ECS Fargate · Kubernetes (EKS) · CloudWatch Synthetics · SNS · Amazon Q · Slack
+**Papel:** DevOps Engineer · **Stack:** AWS · Terraform · Ansible · Git/GitHub · Docker · ECS Fargate · Kubernetes (EKS) · CodePipeline · Lambda · Python · CloudWatch Synthetics · SNS · Amazon Q · Slack
 
-> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate e, por fim, a aplicação no EKS com monitoramento sintético e alertas no Slack. Tudo criado do zero e destruído depois do uso.
+> Construí, módulo a módulo, a plataforma de uma aplicação SaaS fictícia para governos estaduais dos EUA: versionamento com Git, infraestrutura como código com Terraform (um ambiente isolado por estado), configuração e deploy com Ansible, containers no ECS Fargate a aplicação no EKS com entrega contínua, uma função serverless e, por fim, monitoramento sintético com alertas no Slack. Tudo criado do zero e destruído depois do uso.
 
 ## O problema
 
@@ -22,11 +22,11 @@ O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não po
 | 4 · Ansible | IAM role por estado, inventário do Ansible gerado pelo próprio Terraform e uma role que instala e publica a aplicação (Nginx + Gunicorn) | [`04-ansible/`](04-ansible/) |
 | 5 · Docker | Aplicação e Nginx em imagens Docker publicadas no ECR; serviço no ECS Fargate com 2 tasks atrás de um ALB | [`05-docker/`](05-docker/) |
 | 6 · Kubernetes | Cluster EKS com dois estados atrás de um único ALB, HTTPS no domínio próprio (ACM e Route 53) e IAM role por service account | [`06-kubernetes/`](06-kubernetes/) |
-| 7 · CI/CD | *Em andamento — dez/2026* | — |
+| 7 · CI/CD | Pipeline de 6 etapas no CodePipeline: cada push no GitHub passa por build, testes, staging e aprovação manual antes da produção | [`07-cicd/`](07-cicd/) |
 | 8 · Observabilidade | Aplicação em containers no EKS, um canary do CloudWatch Synthetics por estado, alarme → SNS → Amazon Q → Slack | [`08-observability/`](08-observability/) |
-| 9 · Python | *Em andamento — dez/2026* | — |
+| 9 · Python | Lambda acionada pelo DynamoDB Streams que apaga do S3 o documento de um funcionário excluído | [`09-python/`](09-python/) |
 
-> **Status (18/12/2026):** módulos 1, 2, 3, 4, 5, 6 e 8 concluídos. Os módulos 7 e 9 entram aqui, cada um com a sua pasta, código e prints, à medida que forem concluídos. O Mód. 8 foi feito antes dos 5–7, por isso já usa containers e EKS.
+> **Status (18/12/2026):** os 9 módulos estão concluídos. O Mód. 8 foi feito antes dos 5–7, por isso já usava containers e EKS.
 
 ## Resultados
 
@@ -35,12 +35,14 @@ O desafio de DevOps era tornar isso repetível. Adicionar um estado novo não po
 - **Deploy repetível:** o mesmo playbook rodou de novo depois da entrada de dois estados novos, configurando os servidores novos sem refazer o resto.
 - **De servidores para containers:** no Mód. 5 a mesma aplicação passou a rodar em 2 tasks no Fargate, em duas zonas de disponibilidade, e o Terraform caiu de 9 para 3 recursos por estado.
 - **Dois estados, um load balancer:** no Mód. 6, a Florida entrou no EKS com um item na lista do Terraform, um manifesto e uma regra no Ingress, sem alterar a California.
+- **Do push à produção com uma aprovação:** no Mód. 7, um erro proposital foi barrado no teste e não chegou nem ao staging; a correção com `git revert` foi até a produção pelo mesmo caminho.
+- **Um bug da aplicação corrigido sem mexer nela:** no Mód. 9, a Lambda passou a apagar os documentos que ficavam órfãos no S3.
 - **Isolamento por estado:** cada aplicação grava na tabela do seu estado; a contagem de itens por tabela mostra isso no print do Mód. 4.
 - **Falha detectada e avisada:** o canary da California falhou, o alarme chegou ao canal `#sre-team` no Slack e, em seguida, os dois canaries voltaram a passar.
 
 ## Evidências
 
-Prints do trabalho real, com número de conta, IDs de recursos, IPs e endereços públicos cobertos. Os recursos foram destruídos ao fim de cada módulo, exceto o cluster do Mód. 6, que segue em uso no Mód. 7.
+Prints do trabalho real, com número de conta, IDs de recursos, IPs e endereços públicos cobertos. Os recursos foram destruídos ao fim de cada módulo ou, no caso do cluster dos Mód. 6, 7 e 9, depois do último deles.
 
 | Módulo | O que mostra | Print |
 |---|---|---|
@@ -49,13 +51,15 @@ Prints do trabalho real, com número de conta, IDs de recursos, IPs e endereços
 | 4 | A aplicação publicada pelo Ansible no estado de Nevada | ![App Nevada](imagens/04-04-app-nevada.png) |
 | 5 | O serviço no ECS Fargate com 2 de 2 tasks em execução | ![Serviço ECS](imagens/05-02-servico-ecs.png) |
 | 6 | Pods, services e o Ingress com um host por estado | ![Kubernetes](imagens/06-05-pods-services-ingress.png) |
+| 7 | O pipeline com as 6 etapas concluídas | ![Pipeline](imagens/07-01-pipeline-6-etapas.png) |
 | 8 | O alarme do canary chegando ao Slack | ![Alarme no Slack](imagens/08-02-alarme-no-slack.png) |
+| 9 | O log da Lambda depois de apagar o documento | ![Log da Lambda](imagens/09-01-log-da-lambda.png) |
 
 Os demais prints estão no README de cada módulo.
 
 ## Como trabalhei
 
-- **Tudo como código, tudo destruído no fim.** Os módulos com infraestrutura terminam com a destruição dos recursos e a conferência de que nada ficou cobrando (o cluster do Mód. 6 é removido no fim do Mód. 7). Um budget mensal com alertas acompanha a conta.
+- **Tudo como código, tudo destruído no fim.** Os módulos com infraestrutura terminam com a destruição dos recursos e a conferência de que nada ficou cobrando. Um budget mensal com alertas acompanha a conta.
 - **Usuário IAM próprio com MFA** a partir do Mód. 2, em vez da conta root.
 - **Logs de cada execução** gravados com `tee`, para servir de evidência e de diagnóstico.
 - **Commits por assunto**, com mensagens que dizem o que mudou.
@@ -75,7 +79,7 @@ Os demais prints estão no README de cada módulo.
 
 ## Stack
 
-AWS (EC2, IAM, S3, DynamoDB, ECR, ECS Fargate, EKS, ALB, Route 53, ACM, CloudWatch Synthetics e Alarms, SNS, Amazon Q Developer in chat applications) · Terraform · Ansible · Git/GitHub · Docker · Kubernetes · Helm · AWS Load Balancer Controller · Python/Flask · Nginx · Gunicorn · Slack
+AWS (EC2, IAM, S3, DynamoDB, ECR, ECS Fargate, EKS, ALB, Route 53, ACM, CodePipeline, CodeBuild, Lambda, DynamoDB Streams, CloudWatch Synthetics e Alarms, SNS, Amazon Q Developer in chat applications) · Terraform · Ansible · Git/GitHub · Docker · Kubernetes · Helm · AWS Load Balancer Controller · Python/Flask · Nginx · Gunicorn · Slack
 
 ## Repositório de código do curso
 

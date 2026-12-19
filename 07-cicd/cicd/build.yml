@@ -1,0 +1,21 @@
+version: 0.2
+env:
+  exported-variables:
+    - IMAGE_TAG
+phases:
+  build:
+    commands:
+      - REGISTRY=${ECR_REPO%%/*}
+      - IMAGE_TAG=$(echo "$CODEBUILD_RESOLVED_SOURCE_VERSION" | cut -c1-7)
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $REGISTRY
+      - docker build -t $ECR_REPO:$IMAGE_TAG src
+      - docker push $ECR_REPO:$IMAGE_TAG
+      - printf '[{"name":"humangov-app","imageUri":"%s"}]' "$ECR_REPO:$IMAGE_TAG" > imagedefinitions.json
+      - cat imagedefinitions.json
+artifacts:
+  files:
+    - imagedefinitions.json
+    - cicd/*.yml
+    - k8s/humangov-california.yaml
+    - k8s/humangov-florida.yaml
+    - k8s/humangov-staging.yaml
